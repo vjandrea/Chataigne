@@ -125,6 +125,7 @@ StreamDeck* StreamDeckManager::openDevice(hid_device_info* deviceInfo)
 	case PID_XL: case PID_XL_V2: model = StreamDeck::XL; break;
 	case PID_PLUS_XL: model = StreamDeck::PLUS_XL; break;
 	case PID_PEDAL: model = StreamDeck::PEDAL; break;
+	case PID_PLUS: model = StreamDeck::PLUS; break;
 	default:
 		LOGERROR("StreamDeck model not supported : " << (int)deviceInfo->product_id);
 		hid_close(d);
@@ -149,6 +150,7 @@ StreamDeck* StreamDeckManager::createDevice(StreamDeck::Model model, StreamDeckT
 	case StreamDeck::XL: return new StreamDeckXL(transport, serial);
 	case StreamDeck::PLUS_XL: return new StreamDeckPlusXL(transport, serial);
 	case StreamDeck::PEDAL: return new StreamDeckPedal(transport, serial);
+	case StreamDeck::PLUS: return new StreamDeckPlus(transport, serial);
 	}
 
 	delete transport;
@@ -182,7 +184,7 @@ bool StreamDeckManager::isSupportedPID(int pid)
 {
 	switch (pid)
 	{
-	case PID_MINI: case PID_V1: case PID_V2: case PID_MK2: case PID_XL: case PID_XL_V2: case PID_PLUS_XL: case PID_PEDAL:
+	case PID_MINI: case PID_V1: case PID_V2: case PID_MK2: case PID_XL: case PID_XL_V2: case PID_PLUS: case PID_PLUS_XL: case PID_PEDAL:
 		return true;
 	}
 	return false;
