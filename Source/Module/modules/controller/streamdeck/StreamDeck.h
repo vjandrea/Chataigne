@@ -14,6 +14,7 @@
 
 #define STREAMDECK_MAX_ROWS 4
 #define STREAMDECK_MAX_COLUMNS 9
+#define STREAMDECK_MAX_DIALS 6
 
 class StreamDeck :
 	public Thread
@@ -95,7 +96,7 @@ public:
 
 		// x is normalized 0..1 along the strip, left to right
 		virtual void streamDeckStripTapped(float x, bool longPress) {}
-		virtual void streamDeckStripSwiped(bool toRight) {}
+		virtual void streamDeckStripSwiped(float startX, float endX) {}
 
 		// A Network Dock came back after a disconnect and the deck needs repainting
 		virtual void streamDeckReconnected() {}
