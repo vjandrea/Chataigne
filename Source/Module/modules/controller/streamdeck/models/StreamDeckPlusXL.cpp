@@ -169,15 +169,16 @@ void StreamDeckPlusXL::processInputReport(const unsigned char* data, int length)
 
 	case 0x02:
 	{
+		auto normX = [this](int px) { return jlimit(0.f, 1.f, px / (float)(stripWidth - 1)); };
 		int x = data[6] | (data[7] << 8);
 		if (data[4] == 0x01 || data[4] == 0x02)
 		{
-			deviceListeners.call(&StreamDeckListener::streamDeckStripTapped, jlimit(0.f, 1.f, x / (float)(stripWidth - 1)), data[4] == 0x02);
+			deviceListeners.call(&StreamDeckListener::streamDeckStripTapped, normX(x), data[4] == 0x02);
 		}
 		else if (data[4] == 0x03)
 		{
 			int endX = data[10] | (data[11] << 8);
-			deviceListeners.call(&StreamDeckListener::streamDeckStripSwiped, endX > x);
+			deviceListeners.call(&StreamDeckListener::streamDeckStripSwiped, normX(x), normX(endX));
 		}
 		break;
 	}
