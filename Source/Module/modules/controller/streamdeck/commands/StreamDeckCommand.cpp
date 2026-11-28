@@ -15,6 +15,7 @@ StreamDeckCommand::StreamDeckCommand(StreamDeckModule* _module, CommandContext c
 	streamDeckModule(_module),
 	row(nullptr),
 	column(nullptr),
+	dial(nullptr),
 	valueParam(nullptr)
 {
 	action = (StreamDeckAction)(int)params.getProperty("action", SET_COLOR);
@@ -47,6 +48,11 @@ StreamDeckCommand::StreamDeckCommand(StreamDeckModule* _module, CommandContext c
 
 	case SET_BRIGHTNESS:
 		valueParam = addFloatParameter("Brightness", "The brightness to set to", .5f, 0, 1);
+		break;
+
+	case SET_DIAL_VALUE:
+		dial = addIntParameter("Dial", "The dial to set, from left to right", 1, 1, STREAMDECK_MAX_DIALS);
+		valueParam = addFloatParameter("Value", "The value to set the dial to. It's kept within the dial range set in the module's Dials settings.", 0);
 		break;
 	default:
 		break;
@@ -92,5 +98,12 @@ void StreamDeckCommand::triggerInternal(int multiplexIndex)
 	case CLEAR_TEXTS:
 		streamDeckModule->clearTexts();
 		break;
+
+	case SET_DIAL_VALUE:
+	{
+		int d = (int)getLinkedValue(dial, multiplexIndex) - 1;
+		if (d >= 0 && d < streamDeckModule->dialValues.size()) streamDeckModule->dialValues[d]->setValue(val);
+		break;
+	}
 	}
 }

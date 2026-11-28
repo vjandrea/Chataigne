@@ -76,6 +76,7 @@ public:
 
 	ControllableContainer stripCC;
 	FloatParameter* stripPosition;
+	FloatParameter* stripSwipeEnd;
 	Trigger* stripTap;
 	Trigger* stripLongPress;
 	Trigger* stripSwipeLeft;
@@ -106,7 +107,7 @@ public:
 	virtual void streamDeckEncoderPressed(int index) override;
 	virtual void streamDeckEncoderReleased(int index) override;
 	virtual void streamDeckStripTapped(float x, bool longPress) override;
-	virtual void streamDeckStripSwiped(bool toRight) override;
+	virtual void streamDeckStripSwiped(float startX, float endX) override;
 
 	void onControllableFeedbackUpdateInternal(ControllableContainer* cc, Controllable* c) override;
 	

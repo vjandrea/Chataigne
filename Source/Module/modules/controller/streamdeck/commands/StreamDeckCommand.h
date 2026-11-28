@@ -14,7 +14,7 @@ class StreamDeckCommand :
 	public BaseCommand
 {
 public:
-	enum StreamDeckAction { SET_COLOR, SET_IMAGE, SET_ALL_COLOR, SET_BRIGHTNESS, SET_TEXT, CLEAR_TEXTS};
+	enum StreamDeckAction { SET_COLOR, SET_IMAGE, SET_ALL_COLOR, SET_BRIGHTNESS, SET_TEXT, CLEAR_TEXTS, SET_DIAL_VALUE };
 
 	StreamDeckCommand(StreamDeckModule* _module, CommandContext context, var params, Multiplex* multiplex = nullptr);
 	~StreamDeckCommand();
@@ -24,6 +24,7 @@ public:
 
 	IntParameter* row;
 	IntParameter* column;
+	IntParameter* dial;
 	Parameter * valueParam;
 
 	void triggerInternal(int multiplexIndex) override;

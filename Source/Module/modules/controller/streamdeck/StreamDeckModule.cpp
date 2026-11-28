@@ -63,11 +63,12 @@ StreamDeckModule::StreamDeckModule(const String& name) :
 
 	valuesCC.addChildControllableContainer(&dialsCC);
 	valuesCC.addChildControllableContainer(&stripCC);
-	stripPosition = stripCC.addFloatParameter("Position", "Where the strip was last touched, from 0 (left) to 1 (right)", 0, 0, 1);
+	stripPosition = stripCC.addFloatParameter("Position", "Where the strip was last touched, or where the last swipe started, from 0 (left) to 1 (right)", 0, 0, 1);
+	stripSwipeEnd = stripCC.addFloatParameter("Swipe End", "Where the last swipe ended, from 0 (left) to 1 (right)", 0, 0, 1);
 	stripTap = stripCC.addTrigger("Tap", "Fires when the strip is tapped. Position is set first.");
 	stripLongPress = stripCC.addTrigger("Long Press", "Fires when the strip is held. Position is set first.");
-	stripSwipeLeft = stripCC.addTrigger("Swipe Left", "Fires when the strip is swiped right to left");
-	stripSwipeRight = stripCC.addTrigger("Swipe Right", "Fires when the strip is swiped left to right");
+	stripSwipeLeft = stripCC.addTrigger("Swipe Left", "Fires when the strip is swiped right to left. Position and Swipe End are set first.");
+	stripSwipeRight = stripCC.addTrigger("Swipe Right", "Fires when the strip is swiped left to right. Position and Swipe End are set first.");
 
 	brightness = moduleParams.addFloatParameter("Brightness", "Sets the brigthness of the deck's backlight", .75f, 0, 1);
 	textSize = moduleParams.addIntParameter("Text size", "Sets the size of the text on the buttons", 10, 1, 50);
@@ -82,6 +83,7 @@ StreamDeckModule::StreamDeckModule(const String& name) :
 	defManager->add(CommandDefinition::createDef(this, "", "Set All Color", &StreamDeckCommand::create)->addParam("action", StreamDeckCommand::SET_ALL_COLOR));
 	defManager->add(CommandDefinition::createDef(this, "", "Clear Texts", &StreamDeckCommand::create)->addParam("action", StreamDeckCommand::CLEAR_TEXTS));
 	defManager->add(CommandDefinition::createDef(this, "", "Set Brightness", &StreamDeckCommand::create)->addParam("action", StreamDeckCommand::SET_BRIGHTNESS));
+	defManager->add(CommandDefinition::createDef(this, "", "Set Dial Value", &StreamDeckCommand::create)->addParam("action", StreamDeckCommand::SET_DIAL_VALUE));
 
 
 	rebuildValues();
@@ -282,7 +284,7 @@ void StreamDeckModule::timerCallback()
 	Array<StreamDeck::EncoderDisplay> displays;
 	for (int i = 0; i < jmin(numDials, device->numEncoders); ++i)
 	{
-		displays.add({ dialLabels[i]->stringValue(), dialColors[i]->getColor(), String(dialValues[i]->floatValue(), 2), dialValues[i]->getNormalizedValue() });
+		displays.add({ dialLabels[i]->stringValue(), dialColors[i]->getColor(), String(dialValues[i]->floatValue(), 3), dialValues[i]->getNormalizedValue() });
 	}
 
 	device->setEncoderDisplays(displays);
@@ -522,11 +524,14 @@ void StreamDeckModule::streamDeckStripTapped(float x, bool longPress)
 	(longPress ? stripLongPress : stripTap)->trigger();
 }
 
-void StreamDeckModule::streamDeckStripSwiped(bool toRight)
+void StreamDeckModule::streamDeckStripSwiped(float startX, float endX)
 {
-	if (logIncomingData->boolValue()) NLOG(niceName, "Strip swiped " << (toRight ? "right" : "left"));
+	bool toRight = endX > startX;
+	if (logIncomingData->boolValue()) NLOG(niceName, "Strip swiped " << (toRight ? "right" : "left") << " from " << String(startX, 3) << " to " << String(endX, 3));
 	if (numDials == 0) return;
 	inActivityTrigger->trigger();
+	stripPosition->setValue(startX);
+	stripSwipeEnd->setValue(endX);
 	(toRight ? stripSwipeRight : stripSwipeLeft)->trigger();
 }
 
