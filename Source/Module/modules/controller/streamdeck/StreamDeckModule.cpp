@@ -84,6 +84,7 @@ StreamDeckModule::StreamDeckModule(const String& name) :
 	defManager->add(CommandDefinition::createDef(this, "", "Clear Texts", &StreamDeckCommand::create)->addParam("action", StreamDeckCommand::CLEAR_TEXTS));
 	defManager->add(CommandDefinition::createDef(this, "", "Set Brightness", &StreamDeckCommand::create)->addParam("action", StreamDeckCommand::SET_BRIGHTNESS));
 	defManager->add(CommandDefinition::createDef(this, "", "Set Dial Value", &StreamDeckCommand::create)->addParam("action", StreamDeckCommand::SET_DIAL_VALUE));
+	defManager->add(CommandDefinition::createDef(this, "", "Set Dial Sensitivity", &StreamDeckCommand::create)->addParam("action", StreamDeckCommand::SET_DIAL_SENSITIVITY));
 
 
 	rebuildValues();
