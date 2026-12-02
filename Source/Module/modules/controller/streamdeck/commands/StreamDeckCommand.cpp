@@ -54,6 +54,10 @@ StreamDeckCommand::StreamDeckCommand(StreamDeckModule* _module, CommandContext c
 		dial = addIntParameter("Dial", "The dial to set, from left to right", 1, 1, STREAMDECK_MAX_DIALS);
 		valueParam = addFloatParameter("Value", "The value to set the dial to. It's kept within the dial range set in the module's Dials settings.", 0);
 		break;
+
+	case SET_DIAL_SENSITIVITY:
+		valueParam = addFloatParameter("Sensitivity", "How much each dial click changes a dial's Value. Applies to all dials.", .01f, 0, 1);
+		break;
 	default:
 		break;
 	}
@@ -105,5 +109,9 @@ void StreamDeckCommand::triggerInternal(int multiplexIndex)
 		if (d >= 0 && d < streamDeckModule->dialValues.size()) streamDeckModule->dialValues[d]->setValue(val);
 		break;
 	}
+
+	case SET_DIAL_SENSITIVITY:
+		streamDeckModule->dialSensitivity->setValue(val);
+		break;
 	}
 }
