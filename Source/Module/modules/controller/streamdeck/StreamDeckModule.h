@@ -39,6 +39,8 @@ public:
 	int numColumns;
 	int numDials;
 
+	static void getLayout(DeviceType t, int& rows, int& columns, int& dials);
+
 	SpinLock rebuildingLock;
 
 	Trigger* reset;

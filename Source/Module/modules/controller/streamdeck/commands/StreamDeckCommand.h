@@ -29,6 +29,10 @@ public:
 
 	void triggerInternal(int multiplexIndex) override;
 
+	void updateRanges();
+	void onExternalParameterValueChanged(Parameter* p) override;
+	void loadJSONData(var data, bool createIfNotThere = false) override;
+
 	static BaseCommand* create(ControllableContainer* module, CommandContext context, var params, Multiplex * multiplex) { return new StreamDeckCommand((StreamDeckModule*)module, context, params, multiplex); }
 
 

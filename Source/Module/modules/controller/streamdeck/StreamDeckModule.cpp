@@ -107,6 +107,21 @@ StreamDeckModule::~StreamDeckModule()
 	setDevice(nullptr);
 }
 
+void StreamDeckModule::getLayout(DeviceType t, int& rows, int& columns, int& dials)
+{
+	switch (t)
+	{
+	case STANDARD: rows = 3; columns = 5; break;
+	case MINI: rows = 2; columns = 3; break;
+	case XL: rows = 4; columns = 8; break;
+	case PLUS: rows = 2; columns = 4; break;
+	case PLUS_XL: rows = 4; columns = 9; break;
+	case PEDAL: rows = 1; columns = 3; break;
+	default: rows = STREAMDECK_MAX_ROWS; columns = STREAMDECK_MAX_COLUMNS; break;
+	}
+	dials = t == PLUS ? 4 : (t == PLUS_XL ? 6 : 0);
+}
+
 void StreamDeckModule::rebuildValues()
 {
 	//if (isCurrentlyLoadingData) return;
@@ -120,33 +135,8 @@ void StreamDeckModule::rebuildValues()
 	// size avoids distortion and upscaling blur.
 	const int iconSize = t == PLUS ? 120 : (t == PLUS_XL ? 112 : (t == XL ? 96 : 72));
 
-	switch (t)
-	{
-	case STANDARD:
-		numRows = 3;
-		numColumns = 5;
-		break;
-	case MINI:
-		numRows = 2;
-		numColumns = 3;
-		break;
-	case XL:
-		numRows = 4;
-		numColumns = 8;
-		break;
-	case PLUS:
-		numRows = 2;
-		numColumns = 4;
-		break;
-	case PLUS_XL:
-		numRows = 4;
-		numColumns = 9;
-		break;
-	case PEDAL:
-		numRows = 1;
-		numColumns = 3;
-		break;
-	}
+	int dials;
+	getLayout(t, numRows, numColumns, dials);
 
 	while (buttonStates.size() > numRows)
 	{
@@ -232,7 +222,8 @@ void StreamDeckModule::rebuildValues()
 void StreamDeckModule::rebuildDials()
 {
 	DeviceType t = deviceType->getValueDataAsEnum<DeviceType>();
-	numDials = t == PLUS ? 4 : (t == PLUS_XL ? 6 : 0);
+	int rows, columns;
+	getLayout(t, rows, columns, numDials);
 
 	while (dialValues.size() > numDials)
 	{
