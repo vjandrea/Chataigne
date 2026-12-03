@@ -62,11 +62,42 @@ StreamDeckCommand::StreamDeckCommand(StreamDeckModule* _module, CommandContext c
 		break;
 	}
 
+	updateRanges();
+	streamDeckModule->deviceType->addParameterListener(this);
+
 	linkParamToMappingIndex(valueParam, 0);
 }
 
 StreamDeckCommand::~StreamDeckCommand()
 {
+	if (!moduleRef.wasObjectDeleted()) streamDeckModule->deviceType->removeParameterListener(this);
+}
+
+// Row, Column and Dial go up to the module's Device type, but never below the value already set:
+// plugging in a smaller deck must not move a command to another key.
+void StreamDeckCommand::updateRanges()
+{
+	int rows, columns, dials;
+	StreamDeckModule::getLayout(streamDeckModule->deviceType->getValueDataAsEnum<StreamDeckModule::DeviceType>(), rows, columns, dials);
+	if (row != nullptr) row->setRange(1, jmax(rows, row->intValue()));
+	if (column != nullptr) column->setRange(1, jmax(columns, column->intValue()));
+	if (dial != nullptr) dial->setRange(1, jmax(dials, dial->intValue(), 1));
+}
+
+void StreamDeckCommand::onExternalParameterValueChanged(Parameter* p)
+{
+	if (p == streamDeckModule->deviceType) updateRanges();
+	BaseCommand::onExternalParameterValueChanged(p);
+}
+
+void StreamDeckCommand::loadJSONData(var data, bool createIfNotThere)
+{
+	// Open the ranges while loading, or a saved value above the device's size would be clamped.
+	if (row != nullptr) row->setRange(1, STREAMDECK_MAX_ROWS);
+	if (column != nullptr) column->setRange(1, STREAMDECK_MAX_COLUMNS);
+	if (dial != nullptr) dial->setRange(1, STREAMDECK_MAX_DIALS);
+	BaseCommand::loadJSONData(data, createIfNotThere);
+	updateRanges();
 }
 
 
