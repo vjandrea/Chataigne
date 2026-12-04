@@ -27,7 +27,11 @@ public:
 
 	enum DeviceType { AKP153, AKP03, AKP05 };
 	EnumParameter* deviceType;
+	// Which connected device this module drives. targetSerial is what's saved, so the choice
+	// survives the device being unplugged or absent when the session loads. Empty means "first found".
 	EnumParameter* targetDevice;
+	String targetSerial;
+	bool updatingDeviceList = false;
 	StringParameter* deviceWarning;
 
 	int numRows;
@@ -93,7 +97,7 @@ public:
     Array<BoolParameter*> extraButtonsPressed;
 
 	void rebuildValues();
-	void updateDeviceList();
+	void updateDeviceList(AjazzDevice* removedDevice = nullptr);
 	void syncGeometry(DeviceType type, bool rebuildUI);
 	void syncGeometryFromDevice(AjazzDevice* newDevice, bool rebuildUI);
 
@@ -127,6 +131,8 @@ public:
 	void deviceRemoved(AjazzDevice * d) override;
 
 	void afterLoadJSONDataInternal() override;
+	var getJSONData(bool includeNonOverriden = false) override;
+	void loadJSONDataItemInternal(var data) override;
 
 	static AjazzModule * create() { return new AjazzModule(); }
 	virtual String getDefaultTypeString() const override { return "Ajazz AKP"; }

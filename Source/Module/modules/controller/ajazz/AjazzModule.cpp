@@ -42,8 +42,8 @@ AjazzModule::AjazzModule(const String& name) :
 	deviceType->addOption("Ajazz AKP03 (6 keys, 3 knobs/screens)", AKP03);
 	deviceType->addOption("Ajazz AKP05 (10 keys, 4 knobs/screens)", AKP05);
 
-	targetDevice = moduleParams.addEnumParameter("Target Device", "Select the physical device to control");
-	targetDevice->addOption("None", "none");
+	targetDevice = moduleParams.addEnumParameter("Target Device", "Which connected Ajazz device this module controls. Use one module per device to drive several at once.");
+	targetDevice->isSavable = false; // saved as targetSerial instead, see getJSONData
 
     deviceWarning = moduleParams.addStringParameter("Note", "", "Knob rotation and press have not been verified on this model yet.");
     deviceWarning->isControllableFeedbackOnly = true;
@@ -92,7 +92,8 @@ AjazzModule::AjazzModule(const String& name) :
     defManager->add(CommandDefinition::createDef(this, "Side", "Set Side Text", &AjazzCommand::create)->addParam("action", AjazzCommand::SET_SIDE_TEXT));
 
 	rebuildValues();
-	updateDeviceList();
+	// When a session loads, wait for the saved target instead of briefly grabbing the first device
+	if (!Engine::mainEngine->isLoadingFile) updateDeviceList();
 
 	AjazzManager::getInstance()->addAjazzManagerListener(this);
 }
@@ -103,29 +104,30 @@ AjazzModule::~AjazzModule()
 	setDevice(nullptr);
 }
 
-void AjazzModule::updateDeviceList()
+void AjazzModule::updateDeviceList(AjazzDevice* removedDevice)
 {
-    String currentSerial = targetDevice->getValueData().toString();
-    targetDevice->clearOptions();
-    targetDevice->addOption("None", "none");
-    
-    for (auto d : AjazzManager::getInstance()->devices)
-    {
-        targetDevice->addOption(d->modelName + " - " + d->serialNumber, d->serialNumber);
-    }
-    
-    if (targetDevice->getAllKeys().contains(currentSerial))
-    {
-        targetDevice->setValueWithKey(currentSerial);
-    }
-    else if (AjazzManager::getInstance()->devices.size() > 0 && currentSerial == "none")
-    {
-        targetDevice->setValueWithKey(AjazzManager::getInstance()->devices[0]->serialNumber);
-    }
-    else
-    {
-        targetDevice->setValueWithKey("none");
-    }
+	AjazzDevice* firstFound = nullptr;
+	AjazzDevice* target = nullptr;
+
+	updatingDeviceList = true;
+	targetDevice->clearOptions();
+	targetDevice->addOption("First found", "");
+
+	for (auto* d : AjazzManager::getInstance()->devices)
+	{
+		if (d == removedDevice) continue; // deviceRemoved is called while it's still in the manager's list
+		if (firstFound == nullptr) firstFound = d;
+		if (d->serialNumber == targetSerial) target = d;
+		targetDevice->addOption(d->modelName + " (" + d->serialNumber + ")", d->serialNumber, false);
+	}
+
+	// Keep a chosen device that isn't connected right now, so it's picked up again when it comes back
+	if (targetSerial.isNotEmpty() && target == nullptr) targetDevice->addOption(targetSerial + " (not connected)", targetSerial, false);
+
+	targetDevice->setValueWithData(targetSerial);
+	updatingDeviceList = false;
+
+	setDevice(targetSerial.isEmpty() ? firstFound : target);
 }
 
 void AjazzModule::syncGeometry(DeviceType type, bool rebuildUI)
@@ -616,15 +618,9 @@ void AjazzModule::onControllableFeedbackUpdateInternal(ControllableContainer* cc
 
     if (c == targetDevice)
     {
-        String serial = targetDevice->getValueData().toString();
-        if (serial == "none")
-        {
-            setDevice(nullptr);
-        }
-        else
-        {
-            setDevice(AjazzManager::getInstance()->getItemWithSerial(serial));
-        }
+        if (updatingDeviceList) return;
+        targetSerial = targetDevice->getValueData().toString();
+        updateDeviceList();
     }
     else if (c == deviceType)
     {
@@ -711,8 +707,36 @@ void AjazzModule::deviceAdded(AjazzDevice* d)
 
 void AjazzModule::deviceRemoved(AjazzDevice* d)
 {
-    if (device == d) setDevice(nullptr);
-    updateDeviceList();
+    updateDeviceList(d);
+}
+
+var AjazzModule::getJSONData(bool includeNonOverriden)
+{
+	var data = Module::getJSONData(includeNonOverriden);
+	if (targetSerial.isNotEmpty()) data.getDynamicObject()->setProperty("targetSerial", targetSerial);
+	return data;
+}
+
+void AjazzModule::loadJSONDataItemInternal(var data)
+{
+	Module::loadJSONDataItemInternal(data);
+	targetSerial = data.getProperty("targetSerial", "").toString();
+
+	// Sessions saved before targetSerial kept the option label "<model> - <serial>" in Target Device
+	if (!data.hasProperty("targetSerial"))
+	{
+		if (auto* params = data.getProperty("params", var()).getProperty("parameters", var()).getArray())
+		{
+			for (auto& p : *params)
+			{
+				if (p.getProperty("controlAddress", "").toString() != "/targetDevice") continue;
+				String key = p.getProperty("value", "").toString();
+				if (key.contains(" - ")) targetSerial = key.fromLastOccurrenceOf(" - ", false, false);
+			}
+		}
+	}
+
+	updateDeviceList();
 }
 
 void AjazzModule::afterLoadJSONDataInternal()
