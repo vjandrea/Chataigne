@@ -260,8 +260,11 @@ namespace BinaryData
     extern const char*   tray_icon_png;
     const int            tray_icon_pngSize = 3363;
 
+    extern const char*   Ajazz_AKP_png;
+    const int            Ajazz_AKP_pngSize = 859;
+
     // Number of elements in the namedResourceList and originalFileNames arrays.
-    const int namedResourceListSize = 84;
+    const int namedResourceListSize = 85;
 
     // Points to the start of a list of resource names.
     extern const char* namedResourceList[];

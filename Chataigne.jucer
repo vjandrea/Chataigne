@@ -25,6 +25,7 @@
               file="Resources/Modules/Ableton Link.png"/>
         <FILE id="jnGyRW" name="Ableton Live.png" compile="0" resource="1"
               file="Resources/Modules/Ableton Live.png"/>
+        <FILE id="AjzAKP" name="Ajazz AKP.png" compile="0" resource="1" file="Resources/Modules/Ajazz AKP.png"/>
         <FILE id="bpLogo" name="Buttplug.png" compile="0" resource="1" file="Resources/Modules/Buttplug.png"/>
         <FILE id="CLXic1" name="CLX.png" compile="0" resource="1" file="Resources/Modules/CLX.png"/>
         <FILE id="MPJkAm" name="DLight.png" compile="0" resource="1" file="Resources/Modules/DLight.png"/>
