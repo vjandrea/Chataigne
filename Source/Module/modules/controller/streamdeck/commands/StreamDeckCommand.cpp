@@ -52,7 +52,7 @@ StreamDeckCommand::StreamDeckCommand(StreamDeckModule* _module, CommandContext c
 
 	case SET_DIAL_VALUE:
 		dial = addIntParameter("Dial", "The dial to set, from left to right", 1, 1, STREAMDECK_MAX_DIALS);
-		valueParam = addFloatParameter("Value", "The value to set the dial to. It's kept within the dial range set in the module's Dials settings.", 0);
+		valueParam = addFloatParameter("Value", "The value to set the dial to, within the dial range set in the module's Dials settings.", 0);
 		break;
 
 	case SET_DIAL_SENSITIVITY:
@@ -64,13 +64,24 @@ StreamDeckCommand::StreamDeckCommand(StreamDeckModule* _module, CommandContext c
 
 	updateRanges();
 	streamDeckModule->deviceType->addParameterListener(this);
+	if (dial != nullptr)
+	{
+		streamDeckModule->dialRangeMin->addParameterListener(this);
+		streamDeckModule->dialRangeMax->addParameterListener(this);
+	}
 
 	linkParamToMappingIndex(valueParam, 0);
 }
 
 StreamDeckCommand::~StreamDeckCommand()
 {
-	if (!moduleRef.wasObjectDeleted()) streamDeckModule->deviceType->removeParameterListener(this);
+	if (moduleRef.wasObjectDeleted()) return;
+	streamDeckModule->deviceType->removeParameterListener(this);
+	if (dial != nullptr)
+	{
+		streamDeckModule->dialRangeMin->removeParameterListener(this);
+		streamDeckModule->dialRangeMax->removeParameterListener(this);
+	}
 }
 
 // Row, Column and Dial go up to the module's Device type, but never below the value already set:
@@ -82,11 +93,18 @@ void StreamDeckCommand::updateRanges()
 	if (row != nullptr) row->setRange(1, jmax(rows, row->intValue()));
 	if (column != nullptr) column->setRange(1, jmax(columns, column->intValue()));
 	if (dial != nullptr) dial->setRange(1, jmax(dials, dial->intValue(), 1));
+
+	// Set Dial Value's Value follows the dial range from the module's Dials settings.
+	if (action == SET_DIAL_VALUE)
+	{
+		float rMin = streamDeckModule->dialRangeMin->floatValue(), rMax = streamDeckModule->dialRangeMax->floatValue();
+		valueParam->setRange(jmin(rMin, rMax), jmax(rMin, rMax));
+	}
 }
 
 void StreamDeckCommand::onExternalParameterValueChanged(Parameter* p)
 {
-	if (p == streamDeckModule->deviceType) updateRanges();
+	if (p == streamDeckModule->deviceType || p == streamDeckModule->dialRangeMin || p == streamDeckModule->dialRangeMax) updateRanges();
 	BaseCommand::onExternalParameterValueChanged(p);
 }
 
@@ -96,6 +114,7 @@ void StreamDeckCommand::loadJSONData(var data, bool createIfNotThere)
 	if (row != nullptr) row->setRange(1, STREAMDECK_MAX_ROWS);
 	if (column != nullptr) column->setRange(1, STREAMDECK_MAX_COLUMNS);
 	if (dial != nullptr) dial->setRange(1, STREAMDECK_MAX_DIALS);
+	if (action == SET_DIAL_VALUE) valueParam->setRange(-100000, 100000);
 	BaseCommand::loadJSONData(data, createIfNotThere);
 	updateRanges();
 }
