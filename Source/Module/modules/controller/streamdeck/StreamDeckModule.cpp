@@ -66,11 +66,10 @@ StreamDeckModule::StreamDeckModule(const String& name) :
 	valuesCC.addChildControllableContainer(&dialsCC);
 	valuesCC.addChildControllableContainer(&stripCC);
 	stripPosition = stripCC.addFloatParameter("Position", "Where the strip was last touched, or where the last swipe started, from 0 (left) to 1 (right)", 0, 0, 1);
-	stripSwipeEnd = stripCC.addFloatParameter("Swipe End", "Where the last swipe ended, from 0 (left) to 1 (right)", 0, 0, 1);
 	stripTap = stripCC.addTrigger("Tap", "Fires when the strip is tapped. Position is set first.");
 	stripLongPress = stripCC.addTrigger("Long Press", "Fires when the strip is held. Position is set first.");
-	stripSwipeLeft = stripCC.addTrigger("Swipe Left", "Fires when the strip is swiped right to left. Position and Swipe End are set first.");
-	stripSwipeRight = stripCC.addTrigger("Swipe Right", "Fires when the strip is swiped left to right. Position and Swipe End are set first.");
+	stripSwipeLeft = stripCC.addTrigger("Swipe Left", "Fires when the strip is swiped right to left. Position is set first.");
+	stripSwipeRight = stripCC.addTrigger("Swipe Right", "Fires when the strip is swiped left to right. Position is set first.");
 
 	brightness = moduleParams.addFloatParameter("Brightness", "Sets the brigthness of the deck's backlight", .75f, 0, 1);
 	textSize = moduleParams.addIntParameter("Text size", "Sets the size of the text on the buttons", 10, 1, 50);
@@ -585,7 +584,6 @@ void StreamDeckModule::streamDeckStripSwiped(float startX, float endX)
 	if (numDials == 0) return;
 	inActivityTrigger->trigger();
 	stripPosition->setValue(startX);
-	stripSwipeEnd->setValue(endX);
 	(toRight ? stripSwipeRight : stripSwipeLeft)->trigger();
 }
 

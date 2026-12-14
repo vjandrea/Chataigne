@@ -85,7 +85,6 @@ public:
 
 	ControllableContainer stripCC;
 	FloatParameter* stripPosition;
-	FloatParameter* stripSwipeEnd;
 	Trigger* stripTap;
 	Trigger* stripLongPress;
 	Trigger* stripSwipeLeft;
