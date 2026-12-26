@@ -97,7 +97,7 @@ public:
 		virtual void streamDeckStripTapped(float x, bool longPress) {}
 		virtual void streamDeckStripSwiped(bool toRight) {}
 
-		// A Network Dock came back after a disconnect and the deck needs repainting
+		// A Network Dock (re)connected and the deck needs repainting. Called several times, see StreamDeck::run
 		virtual void streamDeckReconnected() {}
 	};
 

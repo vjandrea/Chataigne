@@ -165,12 +165,18 @@ void StreamDeck::processInputReport(const unsigned char* data, int length)
 	}
 }
 
+// A dock can accept connections before the deck behind it has finished booting, and the deck drops
+// what it's sent meanwhile. Nothing in the known protocol tells when it's ready, so repaint a few times
+static const uint32 dockRepaintDelaysMs[] = { 0, 2000, 5000, 10000, 20000, 30000, 60000 };
+
 void StreamDeck::run()
 {
 	if (transport == nullptr) return;
 
 	auto* dock = dynamic_cast<StreamDeckDockTransport*>(transport.get());
 	bool wasConnected = false;
+	uint32 connectedTime = 0;
+	int numRepaints = 0;
 
 	unsigned char data[1024];
 	while (!threadShouldExit())
@@ -181,7 +187,14 @@ void StreamDeck::run()
 		if (dock != nullptr && dock->connected != wasConnected)
 		{
 			wasConnected = dock->connected;
-			if (wasConnected) deviceListeners.call(&StreamDeckListener::streamDeckReconnected);
+			connectedTime = Time::getMillisecondCounter();
+			numRepaints = 0;
+		}
+
+		if (wasConnected && numRepaints < numElementsInArray(dockRepaintDelaysMs) && Time::getMillisecondCounter() - connectedTime >= dockRepaintDelaysMs[numRepaints])
+		{
+			numRepaints++;
+			deviceListeners.call(&StreamDeckListener::streamDeckReconnected);
 		}
 
 		// Drain queued reports before sleeping, a dock can deliver several in one read
